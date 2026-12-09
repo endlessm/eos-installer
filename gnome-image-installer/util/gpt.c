@@ -243,9 +243,16 @@ int is_eos_gpt_valid(struct ptable *pt, uint64_t *size)
         return 0;
     }
 
-    // A subsequent partition must be a Linux rootfs.
+    // A subsequent partition must be a Linux rootfs. Only the first
+    // G_N_ELEMENTS (pt->partitions) entries are read into @pt, so don't index
+    // past them even if the header declares more (typically 128).
+    //
+    // Older images also marked the rootfs with GPT attribute bit 55 to have it
+    // resized on first boot. Newer images rely on systemd-repart instead and no
+    // longer set it, so the attribute is not required.
     int has_root = 0;
-    for (i = 1; i < pt->header.ptable_count; ++i) {
+    for (i = 1; i < pt->header.ptable_count &&
+                i < G_N_ELEMENTS (pt->partitions); ++i) {
       if (memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_DATA, 16)==0
           || memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_ROOTFS_X86, 16)==0
           || memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_ROOTFS_X86_64, 16)==0
@@ -253,12 +260,6 @@ int is_eos_gpt_valid(struct ptable *pt, uint64_t *size)
           || memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_ROOTFS_AARCH64, 16)==0
           || memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_ROOTFS_RISCV_32, 16)==0
           || memcmp(&pt->partitions[i].type_guid, GPT_GUID_LINUX_ROOTFS_RISCV_64, 16)==0) {
-        uint64_t flags = 0;
-        memcpy(&flags, pt->partitions[i].attributes, 8);
-        if(!is_nth_flag_set(flags, 55)) {
-          //  55th flag must be 1 for EOS images
-          continue ;
-        }
         has_root=1;
         break ;
       }
