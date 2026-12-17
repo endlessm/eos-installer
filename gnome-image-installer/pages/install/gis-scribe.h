@@ -33,8 +33,7 @@ gis_scribe_new (GFile       *image,
                 GFile       *signature,
                 GFile       *checksum,
                 const gchar *drive_path,
-                gint         drive_fd,
-                gboolean     convert_to_mbr);
+                gint         drive_fd);
 
 void
 gis_scribe_write_async (GisScribe          *self,

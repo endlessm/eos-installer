@@ -28,8 +28,8 @@ as just a stream of bytes, except in these respects:
 * The start of the image is examined to check that it has a [GUID Partition
   Table](https://en.wikipedia.org/wiki/GUID_Partition_Table) with an [EFI
   system partition](https://en.wikipedia.org/wiki/EFI_system_partition) and a
-  Linux root filesystem with flag 55 set, which is true of all Endless OS
-  (and GNOME OS) disk images.
+  Linux root filesystem, which is true of all Endless OS (and GNOME OS) disk
+  images.
 * The uncompressed size of the image is determined from the GPT to provide
   accurate progress reporting and verify that the target drive is large enough.
   While most supported compression formats (XZ, SquashFS) provide this
@@ -67,8 +67,8 @@ this application can be launched as a normal app from the live session.
 There are two disk layouts for live systems:
 
 1. A large exFAT partition with label `eoslive`, which contains an uncompressed
-   Endless OS image file and associated signature, next to the normal EFI and
-   BIOS boot partitions. We sometimes refer to this layout as a *combined live
+   Endless OS image file and associated signature, next to the normal EFI
+   system partition. We sometimes refer to this layout as a *combined live
    & installer USB*. It's created using [`eos-write-live-image`][ewli]. 
 2. An ISO image, produced by [eos-image-builder][eib] as part of the OS build
    process. Ignoring the bootloader stuff, this is an ISO9660 filesystem which
@@ -103,7 +103,7 @@ greeter session.
 [`eos-write-installer`][ewi] writes an `eosinstaller` disk image plus an OS
 image to be installed to removable media. The resulting partition layout is:
 
-- EFI and BIOS boot partitions
+- EFI system partition
 - a small ext4 partition containing the `eosinstaller` OS deployment
 - an exFAT partition with label `eosimages`, occupying the rest of the device
   containing the OS image to be installed and its corresponding signature or checksum

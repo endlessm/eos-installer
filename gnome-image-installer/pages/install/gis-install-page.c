@@ -182,12 +182,6 @@ gis_install_page_ensure_pulsing (GisInstallPage *page)
     }
 }
 
-static gboolean
-gis_install_page_is_efi_system (GisPage *page)
-{
-  return g_file_test ("/sys/firmware/efi", G_FILE_TEST_IS_DIR);
-}
-
 static void
 gis_install_page_update_step (GisInstallPage *page,
                               guint           step)
@@ -301,8 +295,7 @@ gis_install_page_open_for_restore_cb (GObject      *source,
                            signature,
                            checksum,
                            udisks_block_get_device (block),
-                           fd,
-                           !gis_install_page_is_efi_system (page));
+                           fd);
   g_signal_connect (scribe, "notify::step",
                     (GCallback) gis_install_page_step_cb, page);
   g_signal_connect (scribe, "notify::progress",

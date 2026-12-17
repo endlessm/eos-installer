@@ -49,9 +49,7 @@ polkit.addRule(function(action, subject) {
         'org.freedesktop.udisks2.open-device-system',
     ];
 
-    if (allowedUdisksActions.indexOf(action.id) >= 0 ||
-        (action.id === 'org.freedesktop.policykit.exec' &&
-            action.lookup('program') === '/usr/sbin/eos-repartition-mbr')) {
+    if (allowedUdisksActions.indexOf(action.id) >= 0) {
         if (subject.local)
             return 'yes';
         else

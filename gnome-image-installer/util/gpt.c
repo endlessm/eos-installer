@@ -203,8 +203,7 @@ int is_eos_gpt_valid(struct ptable *pt, uint64_t *size)
     }
     if(pt->header.ptable_count < 2 ) {
         //  Disk images must have at least 2 partitions: the ESP and the OS
-        //  partition. Endless OS images have an additional BIOS Boot partition
-        //  in between, but GNOME OS images (for example) do not.
+        //  partition.
         g_warning("not enough partitions");
         return 0;
     }
