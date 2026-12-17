@@ -88,7 +88,6 @@ typedef struct _GisScribe {
   GFile *checksum;
   gchar *keyring_path;
   gchar *drive_path;
-  gboolean convert_to_mbr;
   gchar *gpg_path;
 
   gboolean started;
@@ -185,7 +184,6 @@ typedef enum {
   PROP_KEYRING_PATH,
   PROP_DRIVE_PATH,
   PROP_DRIVE_FD,
-  PROP_CONVERT_TO_MBR,
   PROP_STEP,
   PROP_PROGRESS,
   PROP_GPG_PATH,
@@ -248,10 +246,6 @@ gis_scribe_set_property (GObject      *object,
       self->drive_fd = g_value_get_int (value);
       break;
 
-    case PROP_CONVERT_TO_MBR:
-      self->convert_to_mbr = g_value_get_boolean (value);
-      break;
-
     case PROP_GPG_PATH:
       g_free (self->gpg_path);
       self->gpg_path = g_value_dup_string (value);
@@ -310,10 +304,6 @@ gis_scribe_get_property (GObject      *object,
 
     case PROP_DRIVE_FD:
       g_value_set_int (value, self->drive_fd);
-      break;
-
-    case PROP_CONVERT_TO_MBR:
-      g_value_set_int (value, self->convert_to_mbr);
       break;
 
     case PROP_STEP:
@@ -481,13 +471,6 @@ gis_scribe_class_init (GisScribeClass *klass)
       -1, G_MAXINT, -1,  /* -1 for "invalid" */
       G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
 
-  props[PROP_CONVERT_TO_MBR] = g_param_spec_boolean (
-      "convert-to-mbr",
-      "Convert to MBR?",
-      "Whether to convert the partition table from GPT to MBR after writing",
-      FALSE,
-      G_PARAM_READWRITE | G_PARAM_CONSTRUCT_ONLY | G_PARAM_STATIC_STRINGS);
-
   props[PROP_GPG_PATH] = g_param_spec_string (
       "gpg-path",
       "GPG path",
@@ -543,8 +526,7 @@ gis_scribe_new (GFile       *image,
                 GFile       *signature,
                 GFile       *checksum,
                 const gchar *drive_path,
-                gint         drive_fd,
-                gboolean     convert_to_mbr)
+                gint         drive_fd)
 {
   g_return_val_if_fail (G_IS_FILE (image), NULL);
   g_return_val_if_fail (image_size_bytes > MINIMUM_IMAGE_SIZE, NULL);
@@ -562,7 +544,6 @@ gis_scribe_new (GFile       *image,
       "checksum", checksum,
       "drive-path", drive_path,
       "drive-fd", drive_fd,
-      "convert-to-mbr", convert_to_mbr,
       NULL);
 }
 
@@ -841,32 +822,6 @@ gis_scribe_set_indeterminate_progress (gpointer data)
   return G_SOURCE_REMOVE;
 }
 
-static gboolean
-gis_scribe_convert_to_mbr (GisScribe *self,
-                           GError   **error)
-{
-  const char *cmd = "/usr/sbin/eos-repartition-mbr";
-  g_autoptr(GSubprocessLauncher) launcher = NULL;
-  g_autoptr(GSubprocess) process = NULL;
-
-  launcher = g_subprocess_launcher_new (G_SUBPROCESS_FLAGS_NONE);
-  /* pkexec won't let us run the program if $SHELL isn't in /etc/shells,
-   * so remove it from the environment.
-   */
-  g_subprocess_launcher_unsetenv (launcher, "SHELL");
-  process = g_subprocess_launcher_spawn (launcher, error,
-                                         "pkexec", cmd, self->drive_path, NULL);
-  if (process == NULL ||
-      !g_subprocess_wait_check (process, NULL, error))
-    {
-      g_prefix_error (error, "failed to run %s %s: ",
-                      cmd, self->drive_path);
-      return FALSE;
-    }
-
-  return TRUE;
-}
-
 static void
 gis_scribe_log_duration (GisScribe   *self,
                          const gchar *label)
@@ -974,8 +929,6 @@ gis_scribe_write_thread (GTask        *task,
     }
 
   g_spawn_command_line_sync ("partprobe", NULL, NULL, NULL, NULL);
-  if (self->convert_to_mbr)
-    gis_scribe_convert_to_mbr (self, &error);
 
   g_mutex_lock (&self->mutex);
   /* If we didn't get around to setting progress to -1 in the main thread, it's
