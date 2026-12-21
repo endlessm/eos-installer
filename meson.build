@@ -37,7 +37,7 @@ add_project_arguments(
 libglnx_dep = subproject('libglnx').get_variable('libglnx_dep')
 gtk_dep = dependency('gtk+-3.0', version: '>= 3.7.11')
 udisks_dep = dependency('udisks2')
-gnome_desktop_dep = dependency('gnome-desktop-3.0', version: '>= 3.7.5')
+gnome_desktop_dep = dependency('gnome-desktop-4', version: '>= 44.0')
 
 dependencies = [
   gio_unix_dep,
